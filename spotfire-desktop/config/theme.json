@@ -1,0 +1,10 @@
+{
+  "colors": {
+    "bg": "#0b0c0d", "surface": "#16181a", "surfaceAlt": "#202326",
+    "text": "#ece6da", "textDim": "#8a9096",
+    "accent": "#d98a2b", "ok": "#6f9a62", "warn": "#d9a02b", "crit": "#b84a3e",
+    "border": "#2c3033"
+  },
+  "fonts": { "heading": "Bahnschrift", "mono": "JetBrains Mono", "body": "Inter" },
+  "sizes": { "barHeight": 34, "pad": 10, "fontSmall": 11, "fontBase": 13 }
+}
