@@ -31,7 +31,7 @@ PanelWindow {
             color: Theme.accent
             font.family: Theme.fontHeading; font.pixelSize: 15; font.letterSpacing: 3; font.bold: true
         }
-        Readout { label: "Sys"; value: "SF-01" }
+        Readout { label: "Sys"; value: Telemetry.designation }
         // Workspace id from Hyprland IPC (unverified on real hardware; empty when not under Hyprland).
         Readout { label: "WS"; value: Hyprland.focusedWorkspace ? String(Hyprland.focusedWorkspace.id) : "" }
 
@@ -49,6 +49,10 @@ PanelWindow {
             }
         }
 
+        Readout {
+            visible: !Telemetry.backendUp && Telemetry.failures > 0
+            label: "Backend"; value: "DOWN"; valueColor: Theme.crit
+        }
         Readout {
             label: "CPU"
             value: Telemetry.cpu ? win.pct(Telemetry.cpu.total) : ""

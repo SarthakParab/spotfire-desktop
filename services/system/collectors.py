@@ -21,7 +21,14 @@ def parse_cpu_stat(text):
         if not line.startswith("cpu"):
             continue
         parts = line.split()
-        vals = [int(x) for x in parts[1:9]]
+        if parts[0] != "cpu" and not parts[0][3:].isdigit():
+            continue  # e.g. "cpufreq"-style keys
+        try:
+            vals = [int(x) for x in parts[1:9]]
+        except ValueError:
+            continue
+        if len(vals) < 5:
+            continue  # need at least user..iowait
         idle = vals[3] + vals[4]
         out[parts[0]] = (idle, sum(vals))
     return out
@@ -49,7 +56,10 @@ def read_mem():
     kv = {}
     for line in t.splitlines():
         k, _, v = line.partition(":")
-        kv[k] = int(v.split()[0]) * 1024 if v.split() else 0
+        f = v.split()
+        if not f or not f[0].isdigit():
+            continue
+        kv[k] = int(f[0]) * (1024 if len(f) > 1 and f[1].lower() == "kb" else 1)
     if "MemTotal" not in kv or "MemAvailable" not in kv:
         return None
     return {"total": kv["MemTotal"], "used": kv["MemTotal"] - kv["MemAvailable"]}
@@ -96,6 +106,29 @@ def iface_up(name):
     return bool(t) and t.strip() == "up"
 
 
+_VIRTUAL = ("lo", "docker", "veth", "br-", "virbr", "tun", "tap", "vmnet", "podman", "cni", "flannel")
+
+
+def default_route_iface():
+    """Interface of the lowest-metric default route in /proc/net/route, or None."""
+    t = _read(f"{PROC}/net/route")
+    best = None
+    for line in (t or "").splitlines()[1:]:
+        f = line.split()
+        try:
+            if len(f) >= 7 and f[1] == "00000000" and int(f[3], 16) & 1:  # RTF_UP
+                metric = int(f[6])
+                if best is None or metric < best[0]:
+                    best = (metric, f[0])
+        except ValueError:
+            continue
+    return best[1] if best else None
+
+
 def primary_iface(devs):
-    cands = [n for n in devs if n != "lo" and iface_up(n)]
+    """Default-route interface if up; else first non-virtual up interface (sorted, deterministic)."""
+    d = default_route_iface()
+    if d and d in devs and iface_up(d):
+        return d
+    cands = sorted(n for n in devs if not n.startswith(_VIRTUAL) and iface_up(n))
     return cands[0] if cands else None

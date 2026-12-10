@@ -16,5 +16,7 @@ if [[ -e "$DEST" ]]; then
   BK="$DEST.bak.$(date +%Y%m%d-%H%M%S)"; echo "Backing up existing install to $BK"; mv "$DEST" "$BK"
 fi
 mkdir -p "$DEST"
-cp -r "$SRC"/{shell.qml,modules,services,config,assets} "$DEST"/
+for item in shell.qml modules services config assets; do
+  if [[ -e "$SRC/$item" ]]; then cp -r "$SRC/$item" "$DEST"/; fi
+done
 echo "Installed to $DEST. Run: $SRC/scripts/launch.sh"

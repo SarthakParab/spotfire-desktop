@@ -7,6 +7,7 @@ Unavailable metrics are null, never fabricated.
 """
 import argparse
 import json
+import math
 import sys
 import time
 
@@ -53,12 +54,26 @@ class LiveSampler:
                 "uptime_s": c.read_uptime(), "net": net, "temp_c": c.read_temp()}
 
 
+def _interval(v):
+    x = float(v)
+    if not math.isfinite(x) or x <= 0:
+        raise argparse.ArgumentTypeError("interval must be a finite number > 0")
+    return x
+
+
+def _count(v):
+    x = int(v)
+    if x < 0:
+        raise argparse.ArgumentTypeError("count must be >= 0")
+    return x
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--mode", choices=["live", "sim"], default="sim")
     ap.add_argument("--scenario", default="normal", choices=sorted(sim.SCENARIOS))
-    ap.add_argument("--interval", type=float, default=1.0)
-    ap.add_argument("--count", type=int, default=0, help="0 = run forever")
+    ap.add_argument("--interval", type=_interval, default=1.0)
+    ap.add_argument("--count", type=_count, default=0, help="0 = run forever")
     a = ap.parse_args(argv)
     live = LiveSampler() if a.mode == "live" else None
     n = 0

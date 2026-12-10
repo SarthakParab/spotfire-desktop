@@ -1,0 +1,24 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install pytest
+      - run: python -m compileall -q services
+      - run: pytest -q
+      - name: Shell script syntax
+        run: for f in scripts/*.sh; do bash -n "$f"; done
+      - name: JSON validity
+        run: for f in config/*.json; do python -m json.tool "$f" >/dev/null; done
+      - name: QML syntax (qmllint)
+        run: |
+          sudo apt-get update && sudo apt-get install -y qt6-declarative-dev-tools
+          # Quickshell modules cannot be resolved on CI, so only syntax errors are enforced.
+          for f in shell.qml modules/*/*.qml; do
+            /usr/lib/qt6/bin/qmllint "$f" 2>&1 | tee out.txt || true
+            ! grep -E "Syntax error|Expected" out.txt
+          done
